@@ -16,20 +16,27 @@ const UserRegister = () => {
         const email = e.target.email.value;
         const password = e.target.password.value;
 
+        try {
+            const response = await axios.post("http://localhost:3000/api/auth/user/register", {
+                fullName: firstName + " " + lastName,
+                email,
+                password
+            },
+            {
+                withCredentials: true
+            })
 
-        const response = await axios.post("http://localhost:3000/api/auth/user/register", {
-            fullName: firstName + " " + lastName,
-            email,
-            password
-        },
-        {
-            withCredentials: true
-        })
+            console.log("Registration successful:", response.data);
+            
+            // Wait a moment for the cookie to be set, then navigate
+            setTimeout(() => {
+                navigate("/")
+            }, 200)
 
-        console.log(response.data);
-
-        navigate("/")
-
+        } catch (error) {
+            console.error("Registration failed:", error.response?.data || error.message);
+            // You can add error handling UI here if needed
+        }
     };
 
     return (

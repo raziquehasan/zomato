@@ -9,9 +9,26 @@ const CreateFood = () => {
     const [ videoFile, setVideoFile ] = useState(null);
     const [ videoURL, setVideoURL ] = useState('');
     const [ fileError, setFileError ] = useState('');
+    const [ isAuthenticated, setIsAuthenticated ] = useState(false);
+    const [ isLoading, setIsLoading ] = useState(true);
     const fileInputRef = useRef(null);
 
     const navigate = useNavigate();
+
+    // Check authentication on component mount
+    useEffect(() => {
+        // Try to make a request to check if user is authenticated
+        axios.get("http://localhost:3000/api/food", { withCredentials: true })
+            .then(() => {
+                setIsAuthenticated(true);
+                setIsLoading(false);
+            })
+            .catch((error) => {
+                console.log("Authentication required for food partners:", error.response?.status);
+                setIsAuthenticated(false);
+                setIsLoading(false);
+            });
+    }, []);
 
     useEffect(() => {
         if (!videoFile) {
@@ -50,23 +67,105 @@ const CreateFood = () => {
     const onSubmit = async (e) => {
         e.preventDefault();
 
-        const formData = new FormData();
+        if (!isAuthenticated) {
+            navigate('/food-partner/login');
+            return;
+        }
 
-        formData.append('name', name);
-        formData.append('description', description);
-        formData.append("mama", videoFile);
+        try {
+            const formData = new FormData();
 
-        const response = await axios.post("http://localhost:3000/api/food", formData, {
-            withCredentials: true,
-        })
+            formData.append('name', name);
+            formData.append('description', description);
+            formData.append("mama", videoFile);
 
-        console.log(response.data);
-        navigate("/"); // Redirect to home or another page after successful creation
-        // Optionally reset
-        // setName(''); setDescription(''); setVideoFile(null);
+            const response = await axios.post("http://localhost:3000/api/food", formData, {
+                withCredentials: true,
+            })
+
+            console.log(response.data);
+            navigate("/"); // Redirect to home or another page after successful creation
+            // Optionally reset
+            // setName(''); setDescription(''); setVideoFile(null);
+        } catch (error) {
+            console.log("Error creating food:", error);
+            if (error.response?.status === 401) {
+                navigate('/food-partner/login');
+            }
+        }
     };
 
     const isDisabled = useMemo(() => !name.trim() || !videoFile, [ name, videoFile ]);
+
+    // Show loading state
+    if (isLoading) {
+        return (
+            <div style={{ 
+                display: 'flex', 
+                justifyContent: 'center', 
+                alignItems: 'center', 
+                height: '100vh',
+                fontSize: '18px',
+                color: '#666'
+            }}>
+                Loading...
+            </div>
+        )
+    }
+
+    // Show login prompt if not authenticated
+    if (!isAuthenticated) {
+        return (
+            <div style={{ 
+                display: 'flex', 
+                flexDirection: 'column',
+                justifyContent: 'center', 
+                alignItems: 'center', 
+                height: '100vh',
+                padding: '20px',
+                textAlign: 'center'
+            }}>
+                <h2 style={{ marginBottom: '20px', color: '#333' }}>
+                    Food Partner Access Required 🍽️
+                </h2>
+                <p style={{ marginBottom: '30px', color: '#666', maxWidth: '400px' }}>
+                    Sign in as a food partner to create and upload delicious food content.
+                </p>
+                <div style={{ display: 'flex', gap: '15px' }}>
+                    <button 
+                        onClick={() => navigate('/food-partner/login')}
+                        style={{
+                            padding: '12px 24px',
+                            backgroundColor: '#ff6b6b',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            fontSize: '16px',
+                            cursor: 'pointer',
+                            fontWeight: '500'
+                        }}
+                    >
+                        Partner Sign In
+                    </button>
+                    <button 
+                        onClick={() => navigate('/food-partner/register')}
+                        style={{
+                            padding: '12px 24px',
+                            backgroundColor: 'transparent',
+                            color: '#ff6b6b',
+                            border: '2px solid #ff6b6b',
+                            borderRadius: '8px',
+                            fontSize: '16px',
+                            cursor: 'pointer',
+                            fontWeight: '500'
+                        }}
+                    >
+                        Become a Partner
+                    </button>
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div className="create-food-page">

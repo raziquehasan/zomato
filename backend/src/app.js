@@ -15,8 +15,20 @@ app.use(cors({
 app.use(cookieParser());
 app.use(express.json());
 
-// Add this to serve videos folder
-app.use('/videos', express.static(path.join(__dirname, 'videos')));
+// Add this to serve videos folder (videos are in project root, not backend folder)
+const videosPath = path.join(__dirname, '../../videos');
+console.log('__dirname:', __dirname);
+console.log('Videos path:', videosPath);
+console.log('Videos path exists:', require('fs').existsSync(videosPath));
+
+// Serve videos with proper headers for video streaming
+app.use('/videos', (req, res, next) => {
+    res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Accept-Ranges', 'bytes');
+    res.header('Cache-Control', 'public, max-age=31536000');
+    next();
+}, express.static(videosPath));
 
 app.get("/", (req, res) => {
     res.send("Hello World");

@@ -13,15 +13,23 @@ const UserLogin = () => {
     const email = e.target.email.value;
     const password = e.target.password.value;
 
-    const response = await axios.post("http://localhost:3000/api/auth/user/login", {
-      email,
-      password
-    }, { withCredentials: true });
+    try {
+      const response = await axios.post("http://localhost:3000/api/auth/user/login", {
+        email,
+        password
+      }, { withCredentials: true });
 
-    console.log(response.data);
+      console.log("Login successful:", response.data);
+      
+      // Wait a moment for the cookie to be set, then navigate
+      setTimeout(() => {
+        navigate("/"); // Redirect to home after login
+      }, 200)
 
-    navigate("/"); // Redirect to home after login
-
+    } catch (error) {
+      console.error("Login failed:", error.response?.data || error.message);
+      // You can add error handling UI here if needed
+    }
   };
 
   return (
