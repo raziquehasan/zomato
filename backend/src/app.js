@@ -9,7 +9,7 @@ const dotenv = require('dotenv');
 
 const app = express();
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: ["http://localhost:5173", "http://localhost:5174"],
     credentials: true
 }));
 app.use(cookieParser());
@@ -23,7 +23,10 @@ console.log('Videos path exists:', require('fs').existsSync(videosPath));
 
 // Serve videos with proper headers for video streaming
 app.use('/videos', (req, res, next) => {
-    res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
+    const origin = req.headers.origin;
+    if (origin === 'http://localhost:5173' || origin === 'http://localhost:5174') {
+        res.header('Access-Control-Allow-Origin', origin);
+    }
     res.header('Access-Control-Allow-Credentials', 'true');
     res.header('Accept-Ranges', 'bytes');
     res.header('Cache-Control', 'public, max-age=31536000');
